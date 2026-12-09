@@ -1,1 +1,87 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0607">
+  <title>Pirate King Planner</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;background:#0a0607;color:#f7ece8;font:14px/1.4 Arial,sans-serif;overflow:hidden}
+    #planner{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0a0607}
+    #music{position:fixed;right:14px;bottom:14px;z-index:10;width:min(280px,calc(100vw - 28px));padding:10px;background:rgba(21,11,13,.96);border:1px solid #e11d2e;box-shadow:0 6px 24px #0009}
+    #music-title{font-weight:700;margin-bottom:8px}
+    #player{width:100%;aspect-ratio:16/9;background:#000}
+    #toggle{width:100%;margin-top:8px;padding:10px 14px;border:0;background:#e11d2e;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}
+    #toggle:hover{background:#ff4455}
+    #status{min-height:1.4em;margin-top:5px;color:#d4b8b8;font-size:12px}
+    @media(max-width:600px){#music{right:8px;bottom:8px;width:210px;padding:8px}#toggle{padding:8px;font-size:14px}}
+  </style>
+</head>
+<body>
+  <!-- Load the planner from its last intact revision; the previous update replaced the file contents. -->
+  <iframe id="planner" title="Pirate King Planner" src="https://raw.githubusercontent.com/llamaharis/Lufy/a33202574d23fbbcf2d67c77107b006c50584847/Pirate%20King%20Planner.html"></iframe>
+  <section id="music" aria-label="Background music player">
+    <div id="music-title">Background music</div>
+    <div id="player"></div>
+    <button id="toggle" type="button" aria-pressed="false">Loading music player…</button>
+    <div id="status" role="status" aria-live="polite">Press play to start the track.</div>
+  </section>
+  <script>
+    const videoId = "y-2-zysqz6Y";
+    const toggle = document.getElementById("toggle");
+    const status = document.getElementById("status");
+    let player = null;
+    let ready = false;
+    let playing = false;
+    let playWhenReady = false;
+
+    toggle.disabled = true;
+    toggle.style.opacity = ".65";
+
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player("player", {
+        width: "280",
+        height: "158",
+        videoId,
+        playerVars: { playsinline: 1, controls: 1, rel: 0 },
+        events: {
+          onReady(event) {
+            ready = true;
+            toggle.disabled = false;
+            toggle.style.opacity = "1";
+            toggle.textContent = "▶ Play music";
+            event.target.setVolume(35);
+            if (playWhenReady) startMusic();
+          },
+          onStateChange(event) {
+            playing = event.data === YT.PlayerState.PLAYING;
+            toggle.textContent = playing ? "❚❚ Pause music" : "▶ Play music";
+            toggle.setAttribute("aria-pressed", String(playing));
+            if (event.data === YT.PlayerState.ENDED) status.textContent = "Track ended.";
+            else if (playing) status.textContent = "Now playing.";
+          },
+          onError() { status.textContent = "This video cannot be played here. Try opening it on YouTube."; }
+        }
+      });
+    };
+
+    function startMusic() {
+      if (!ready) { playWhenReady = true; status.textContent = "Preparing the music player…"; return; }
+      playWhenReady = false;
+      player.playVideo();
+      status.textContent = "Starting music…";
+    }
+
+    toggle.addEventListener("click", function () {
+      if (!ready) { playWhenReady = true; return; }
+      if (playing) { player.pauseVideo(); status.textContent = "Music paused."; }
+      else startMusic();
+    });
+
+    const api = document.createElement("script");
+    api.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(api);
+  </script>
+</body>
+</html>
